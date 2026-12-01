@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مصاريفي">
+<title>مصاريفي ويومياتي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #ffffff; --ink: #1c1917; --ink2: #57534e;
+    --green: #14532d; --green-soft: #dcfce7; --red: #b91c1c;
+    --hairline: #e7e2d9; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", Tahoma, system-ui, sans-serif; }
+  header { background: var(--green); color: #fff; padding: 18px 16px 0; }
+  header h1 { margin: 0 0 12px; font-size: 20px; font-weight: 700; }
+  nav { display: flex; gap: 8px; }
+  nav button { flex: 1; border: 0; background: transparent; color: #bbf7d0;
+    font: inherit; font-size: 16px; font-weight: 600; padding: 10px 0;
+    border-bottom: 3px solid transparent; cursor: pointer; }
+  nav button.active { color: #fff; border-bottom-color: #fff; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--hairline);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; color: var(--ink2); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px;
+    padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px;
+    background: #fafaf9; color: var(--ink); }
+  textarea { min-height: 70px; resize: vertical; }
+  .row2 { display: flex; gap: 10px; } .row2 > div { flex: 1; }
+  .save { width: 100%; margin-top: 14px; border: 0; border-radius: 10px;
+    background: var(--green); color: #fff; font: inherit; font-size: 16px;
+    font-weight: 700; padding: 12px; cursor: pointer; }
+  .save:disabled { opacity: .6; }
+  .total { display: flex; justify-content: space-between; align-items: baseline;
+    background: var(--green-soft); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 16px; }
+  .total b { font-size: 22px; color: var(--green); }
+  .item { display: flex; align-items: center; gap: 10px;
+    padding: 10px 2px; border-bottom: 1px solid var(--hairline); }
+  .item:last-child { border-bottom: 0; }
+  .item .txt { flex: 1; min-width: 0; }
+  .item .t { font-weight: 600; }
+  .item .d { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+  .item .amt { font-weight: 700; color: var(--green); white-space: nowrap; }
+  .del { border: 0; background: none; color: var(--red); font-size: 18px;
+    cursor: pointer; padding: 4px 8px; }
+  .empty { text-align: center; color: var(--ink2); font-size: 14px; padding: 18px 0; }
+  #status { font-size: 13px; color: var(--ink2); text-align: center;
+    min-height: 18px; margin-bottom: 8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>مصاريفي ويومياتي</h1>
+  <nav>
+    <button id="tab-exp" class="active" type="button">المصاريف</button>
+    <button id="tab-diary" type="button">يومياتي</button>
+  </nav>
+</header>
+<main>
+  <p id="status"></p>
+
+  <section id="sec-exp">
+    <div class="total"><span>إجمالي الشهر ده</span><b id="month-total">0 جنيه</b></div>
+    <div class="card">
+      <form id="exp-form">
+        <div class="row2">
+          <div><label for="exp-amount">المبلغ (جنيه)</label>
+            <input id="exp-amount" type="number" inputmode="decimal" min="0" step="any" required></div>
+          <div><label for="exp-date">التاريخ</label>
+            <input id="exp-date" type="date" required></div>
+        </div>
+        <label for="exp-title">صرفت على إيه</label>
+        <input id="exp-title" type="text" placeholder="مثال: حلاوه ونسكافيه بلاك" required>
+        <label for="exp-method">طريقة الدفع</label>
+        <select id="exp-method">
+          <option>كاش</option>
+          <option>فودافون كاش</option>
+          <option>انستاباي</option>
+          <option>كارت</option>
+          <option>أخرى</option>
+        </select>
+        <button class="save" type="submit">سجل المصروف</button>
+      </form>
+    </div>
+    <div class="card" id="exp-list"></div>
+  </section>
+
+  <section id="sec-diary" class="hidden">
+    <div class="card">
+      <form id="diary-form">
+        <label for="diary-date">التاريخ</label>
+        <input id="diary-date" type="date" required>
+        <label for="diary-body">عملت إيه النهارده</label>
+        <textarea id="diary-body" placeholder="اكتب اللي عملته في يومك" required></textarea>
+        <button class="save" type="submit">سجل اليومية</button>
+      </form>
+    </div>
+    <div class="card" id="diary-list"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// إعدادات قاعدة البيانات (Supabase المجانية) — تتملي بعد إنشاء المشروع
+const SUPABASE_URL = "https://cjsfxcsaxugjpotatnhg.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_nZRnbgizHUsH-5Y_R8rtrg_X6NlxM5l";
+
+const $ = (id) => document.getElementById(id);
+const todayISO = () => {
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+};
+const fmtDate = (iso) => {
+  try { return new Date(iso + "T00:00:00").toLocaleDateString("ar-EG",
+    { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+  catch (e) { return iso; }
+};
+const fmtAmt = (n) => (Number(n) || 0).toLocaleString("en-US") + " جنيه";
+
+let expenses = [], diary = [];
+const dbOn = () => SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20;
+
+function setStatus(msg) { $("status").textContent = msg; }
+
+// ---- التخزين: Supabase أولاً، ولو مش متاح نسخة محلية على الموبايل ----
+async function dbFetch(table) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&order=created_at.desc`, {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+  });
+  if (!res.ok) throw new Error("read " + res.status);
+  return res.json();
+}
+async function dbInsert(table, row) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify(row)
+  });
+  if (!res.ok) throw new Error("insert " + res.status);
+  return (await res.json())[0];
+}
+async function dbDelete(table, id) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
+    method: "DELETE",
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+  });
+  if (!res.ok) throw new Error("delete " + res.status);
+}
+const localRead = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+const localWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+async function loadAll() {
+  setStatus("بيجيب البيانات…");
+  try {
+    if (dbOn()) {
+      expenses = await dbFetch("expenses");
+      diary = await dbFetch("diary");
+      localWrite("expenses.cache", expenses); localWrite("diary.cache", diary);
+      setStatus("");
+    } else {
+      expenses = localRead("expenses.cache"); diary = localRead("diary.cache");
+      setStatus("شغال بنسخة محلية على الموبايل لحد ما قاعدة البيانات تتربط.");
+    }
+  } catch (e) {
+    expenses = localRead("expenses.cache"); diary = localRead("diary.cache");
+    setStatus("مفيش نت — دي آخر نسخة اتحفظت، وأي إضافة جديدة هتتسجل أول ما النت يرجع.");
+  }
+  render();
+}
+
+async function addExpense(e) {
+  e.preventDefault();
+  const row = { title: $("exp-title").value.trim(),
+    amount: Number($("exp-amount").value),
+    method: $("exp-method").value, spent_on: $("exp-date").value };
+  if (!row.title || !(row.amount > 0) || !row.spent_on) return;
+  const btn = e.target.querySelector(".save"); btn.disabled = true;
+  try {
+    const saved = dbOn() ? await dbInsert("expenses", row)
+      : Object.assign({ id: "local-" + Date.now(), created_at: new Date().toISOString() }, row);
+    expenses.unshift(saved); localWrite("expenses.cache", expenses);
+    $("exp-title").value = ""; $("exp-amount").value = "";
+    setStatus("اتسجل."); setTimeout(() => setStatus(""), 1500);
+  } catch (err) { setStatus("حصلت مشكلة في التسجيل — جرب تاني."); }
+  btn.disabled = false; render();
+}
+
+async function addDiary(e) {
+  e.preventDefault();
+  const row = { body: $("diary-body").value.trim(), entry_date: $("diary-date").value };
+  if (!row.body || !row.entry_date) return;
+  const btn = e.target.querySelector(".save"); btn.disabled = true;
+  try {
+    const saved = dbOn() ? await dbInsert("diary", row)
+      : Object.assign({ id: "local-" + Date.now(), created_at: new Date().toISOString() }, row);
+    diary.unshift(saved); localWrite("diary.cache", diary);
+    $("diary-body").value = "";
+    setStatus("اتسجلت."); setTimeout(() => setStatus(""), 1500);
+  } catch (err) { setStatus("حصلت مشكلة في التسجيل — جرب تاني."); }
+  btn.disabled = false; render();
+}
+
+async function removeRow(table, id) {
+  try { if (dbOn() && !String(id).startsWith("local-")) await dbDelete(table, id); } catch (e) {}
+  if (table === "expenses") { expenses = expenses.filter((r) => r.id !== id); localWrite("expenses.cache", expenses); }
+  else { diary = diary.filter((r) => r.id !== id); localWrite("diary.cache", diary); }
+  render();
+}
+
+function render() {
+  const month = todayISO().slice(0, 7);
+  const sum = expenses.filter((r) => (r.spent_on || "").startsWith(month))
+    .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  $("month-total").textContent = fmtAmt(sum);
+  const el = $("exp-list"); el.innerHTML = "";
+  if (!expenses.length) el.innerHTML = '<p class="empty">لسه مفيش مصاريف متسجلة.</p>';
+  expenses.forEach((r) => {
+    const div = document.createElement("div"); div.className = "item";
+    const txt = document.createElement("div"); txt.className = "txt";
+    const t = document.createElement("div"); t.className = "t"; t.textContent = r.title;
+    const d = document.createElement("div"); d.className = "d";
+    d.textContent = fmtDate(r.spent_on) + (r.method ? " · " + r.method : "");
+    txt.append(t, d);
+    const amt = document.createElement("span"); amt.className = "amt"; amt.textContent = fmtAmt(r.amount);
+    const del = document.createElement("button"); del.className = "del"; del.type = "button";
+    del.textContent = "×"; del.title = "امسح";
+    del.addEventListener("click", () => removeRow("expenses", r.id));
+    div.append(txt, amt, del); el.append(div);
+  });
+  const dl = $("diary-list"); dl.innerHTML = "";
+  if (!diary.length) dl.innerHTML = '<p class="empty">لسه مفيش يوميات متسجلة.</p>';
+  diary.forEach((r) => {
+    const div = document.createElement("div"); div.className = "item";
+    const txt = document.createElement("div"); txt.className = "txt";
+    const t = document.createElement("div"); t.className = "t"; t.textContent = r.body;
+    const d = document.createElement("div"); d.className = "d"; d.textContent = fmtDate(r.entry_date);
+    txt.append(t, d);
+    const del = document.createElement("button"); del.className = "del"; del.type = "button";
+    del.textContent = "×"; del.title = "امسح";
+    del.addEventListener("click", () => removeRow("diary", r.id));
+    div.append(txt, del); dl.append(div);
+  });
+}
+
+$("tab-exp").addEventListener("click", () => {
+  $("tab-exp").classList.add("active"); $("tab-diary").classList.remove("active");
+  $("sec-exp").classList.remove("hidden"); $("sec-diary").classList.add("hidden");
+});
+$("tab-diary").addEventListener("click", () => {
+  $("tab-diary").classList.add("active"); $("tab-exp").classList.remove("active");
+  $("sec-diary").classList.remove("hidden"); $("sec-exp").classList.add("hidden");
+});
+$("exp-form").addEventListener("submit", addExpense);
+$("diary-form").addEventListener("submit", addDiary);
+$("exp-date").value = todayISO();
+$("diary-date").value = todayISO();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+loadAll();
+</script>
+</body>
+</html>
