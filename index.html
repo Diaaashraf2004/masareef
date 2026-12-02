@@ -57,12 +57,21 @@
   #status { font-size: 13px; color: var(--ink2); text-align: center;
     min-height: 18px; margin-bottom: 8px; }
   .hidden { display: none; }
+  .hrow { display: flex; justify-content: space-between; align-items: center; }
+  #btn-out { border: 1px solid #ffffff66; background: transparent; color: #fff;
+    border-radius: 8px; font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; }
+  #login-card { max-width: 360px; margin: 60px auto 0; }
+  #login-err { color: var(--red); font-size: 13px; min-height: 18px;
+    margin-top: 8px; text-align: center; }
 </style>
 </head>
 <body>
 <header>
-  <h1>مصاريفي ويومياتي</h1>
-  <nav>
+  <div class="hrow">
+    <h1>مصاريفي ويومياتي</h1>
+    <button id="btn-out" class="hidden" type="button">خروج</button>
+  </div>
+  <nav id="nav-tabs" class="hidden">
     <button id="tab-exp" class="active" type="button">المصاريف</button>
     <button id="tab-diary" type="button">يومياتي</button>
   </nav>
@@ -70,6 +79,20 @@
 <main>
   <p id="status"></p>
 
+  <section id="sec-login" class="hidden">
+    <div class="card" id="login-card">
+      <form id="login-form">
+        <label for="login-email">الإيميل</label>
+        <input id="login-email" type="email" dir="ltr" autocomplete="username" required>
+        <label for="login-pass">كلمة السر</label>
+        <input id="login-pass" type="password" dir="ltr" autocomplete="current-password" required>
+        <button class="save" type="submit">دخول</button>
+        <p id="login-err"></p>
+      </form>
+    </div>
+  </section>
+
+  <div id="app-main" class="hidden">
   <section id="sec-exp">
     <div class="total"><span>إجمالي الشهر ده</span><b id="month-total">0 جنيه</b></div>
     <div class="card">
@@ -108,13 +131,18 @@
     </div>
     <div class="card" id="diary-list"></div>
   </section>
+  </div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
 // إعدادات قاعدة البيانات (Supabase المجانية) — تتملي بعد إنشاء المشروع
 const SUPABASE_URL = "https://cjsfxcsaxugjpotatnhg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_nZRnbgizHUsH-5Y_R8rtrg_X6NlxM5l";
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let authToken = null;
 
 const $ = (id) => document.getElementById(id);
 const todayISO = () => {
@@ -136,7 +164,7 @@ function setStatus(msg) { $("status").textContent = msg; }
 // ---- التخزين: Supabase أولاً، ولو مش متاح نسخة محلية على الموبايل ----
 async function dbFetch(table) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&order=created_at.desc`, {
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${authToken || SUPABASE_ANON_KEY}` }
   });
   if (!res.ok) throw new Error("read " + res.status);
   return res.json();
@@ -144,7 +172,7 @@ async function dbFetch(table) {
 async function dbInsert(table, row) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
     method: "POST",
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${authToken || SUPABASE_ANON_KEY}`,
       "Content-Type": "application/json", Prefer: "return=representation" },
     body: JSON.stringify(row)
   });
@@ -154,7 +182,7 @@ async function dbInsert(table, row) {
 async function dbDelete(table, id) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
     method: "DELETE",
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${authToken || SUPABASE_ANON_KEY}` }
   });
   if (!res.ok) throw new Error("delete " + res.status);
 }
@@ -267,7 +295,48 @@ $("diary-form").addEventListener("submit", addDiary);
 $("exp-date").value = todayISO();
 $("diary-date").value = todayISO();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-loadAll();
+
+function showLogin() {
+  $("sec-login").classList.remove("hidden");
+  $("app-main").classList.add("hidden");
+  $("nav-tabs").classList.add("hidden");
+  $("btn-out").classList.add("hidden");
+  setStatus("");
+}
+function showApp() {
+  $("sec-login").classList.add("hidden");
+  $("app-main").classList.remove("hidden");
+  $("nav-tabs").classList.remove("hidden");
+  $("btn-out").classList.remove("hidden");
+}
+async function doLogin(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector(".save"); btn.disabled = true;
+  $("login-err").textContent = "";
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: $("login-email").value.trim(), password: $("login-pass").value });
+  btn.disabled = false;
+  if (error || !data.session) { $("login-err").textContent = "الإيميل أو كلمة السر مش صح."; return; }
+  authToken = data.session.access_token;
+  $("login-pass").value = "";
+  showApp(); loadAll();
+}
+async function doLogout() {
+  try { await sb.auth.signOut(); } catch (e) {}
+  authToken = null; expenses = []; diary = []; render();
+  showLogin();
+}
+$("login-form").addEventListener("submit", doLogin);
+$("btn-out").addEventListener("click", doLogout);
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) { authToken = session.access_token; showApp(); loadAll(); }
+  else showLogin();
+})();
+sb.auth.onAuthStateChange((_ev, session) => {
+  if (session) authToken = session.access_token;
+  else if (authToken) { authToken = null; showLogin(); }
+});
 </script>
 </body>
 </html>
